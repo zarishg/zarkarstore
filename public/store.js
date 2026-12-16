@@ -26,6 +26,9 @@ var toastT;
 function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2400); }
 function prod(id) { return S.products.filter(function (p) { return p.id === id; })[0]; }
 function bySlug(slug) { return S.products.filter(function (p) { return p.slug === slug; })[0]; }
+/* light WebP copies of the catalogue photos: /img/s = 720px, /img/l = full size. Originals stay untouched. */
+function light(u, z) { return String(u).replace(/^\/img\/([pow])\/([A-Za-z0-9._-]+)\.jpg$/, '/img/' + z + '/$1/$2.webp'); }
+document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG') { var m = (t.getAttribute('src') || '').match(/^\/img\/[sl]\/([pow])\/(.+)\.webp$/); if (m) t.src = '/img/' + m[1] + '/' + m[2] + '.jpg'; } }, true);
 function img(p, i) { return (p.images && p.images[i || 0]) || '/img/casserole.jpg'; }
 var CATS = { blue: ['Blue Pottery', 'Cobalt and white florals from Multan.'], clay: ['Clay Pottery', 'Warm, glazed terracotta for the kitchen and table.'], cookware: ['Clay Cookware', 'Handmade clay pots, pans and kitchen ware.'], kashi: ['Kashi Kari', 'Colourful hand-painted tile-style florals, birds and patterns.'] };
 function catName(c) { return (CATS[c] && CATS[c][0]) || c.charAt(0).toUpperCase() + c.slice(1); }
@@ -51,7 +54,7 @@ function renderCart() {
   var sub = 0, h = '';
   S.cart.forEach(function (i) {
     var p = prod(i.id); sub += p.price_pkr * i.qty;
-    h += '<div class="dl"><div class="th pan"><img src="' + esc(img(p)) + '" alt=""></div><div><b>' + esc(p.name) + '</b><div class="dnote">' + money(p.price_pkr) + '</div>' +
+    h += '<div class="dl"><div class="th pan"><img src="' + esc(light(img(p), 's')) + '" alt="" loading="lazy"></div><div><b>' + esc(p.name) + '</b><div class="dnote">' + money(p.price_pkr) + '</div>' +
       '<div class="q"><button type="button" data-q="' + p.id + '" data-d="-1" aria-label="Fewer">−</button><span>' + i.qty + '</span><button type="button" data-q="' + p.id + '" data-d="1" aria-label="More">+</button></div></div><b>' + money(p.price_pkr * i.qty) + '</b></div>';
   });
   $('#dlist').innerHTML = h || '<p class="dnote">Your bag is empty. Add a piece to see it here.</p>';
@@ -64,7 +67,7 @@ function openCart(o) { $('#drawer').classList.toggle('on', o); $('#veil').classL
 /* ---------- shared bits ---------- */
 function card(p) {
   return '<article class="card"><div class="pan">' + (p.stock < 1 ? '<span class="soldout">Sold out</span>' : '') +
-    '<a class="il" href="/p/' + esc(p.slug) + '" aria-label="' + esc(p.name) + '"><img src="' + esc(img(p)) + '" alt="' + esc(p.name) + '" loading="lazy"></a>' +
+    '<a class="il" href="/p/' + esc(p.slug) + '" aria-label="' + esc(p.name) + '"><img src="' + esc(light(img(p), 's')) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async"></a>' +
     (p.stock > 0 && p.price_pkr > 0 ? '<button class="qa" type="button" data-add="' + p.id + '">Quick add</button>' : '') + '</div>' +
     '<div class="meta"><div><small>' + esc(catName(p.category)) + '</small><a href="/p/' + esc(p.slug) + '"><b>' + esc(p.name) + '</b></a></div><span>' + (p.price_pkr > 0 ? money(p.price_pkr) : 'Price coming soon') + '</span></div></article>';
 }
@@ -79,7 +82,7 @@ function viewHome() {
   var accHtml = cats.slice(0, 4).map(function (k, i) {
     var p = P.filter(function (x) { return x.category === k; })[0];
     if (k === 'blue') { p = P.filter(function (x) { return x.slug === 'n14'; })[0] || p; }
-    return '<a href="/shop?cat=' + esc(k) + '" class="pan' + (i === 0 ? ' on' : '') + '" data-acc><img src="' + esc(img(p)) + '" alt="' + esc(p.name) + '"><span class="cap"><b>' + esc(catName(k)) + '</b><span>' + esc((CATS[k] && CATS[k][1]) || 'Hand-painted pieces.') + '</span></span></a>';
+    return '<a href="/shop?cat=' + esc(k) + '" class="pan' + (i === 0 ? ' on' : '') + '" data-acc><img loading="lazy" src="' + esc(light(img(p), 'l')) + '" alt="' + esc(p.name) + '"><span class="cap"><b>' + esc(catName(k)) + '</b><span>' + esc((CATS[k] && CATS[k][1]) || 'Hand-painted pieces.') + '</span></span></a>';
   }).join('');
   var gridPicks = ['n19', 'n20', 'n21', 'p18', 'n22', 'n23'].map(function (sl) { return P.filter(function (x) { return x.slug === sl; })[0]; }).filter(Boolean);
   if (gridPicks.length < 6) gridPicks = P.slice(0, 6);
@@ -91,9 +94,9 @@ function viewHome() {
     '<p class="lead">Collector-grade pottery, painted stroke by stroke. Made for the tables you want to be remembered for.</p>' +
     '<a href="/shop" class="btn p">Shop the collection</a> <a href="#col" class="btn o" data-scroll="col">Explore</a></div>' +
     '<div class="stage">' +
-      '<div class="dep" data-depth="-14"><a href="/p/' + esc(a.slug) + '" class="disc pan"><img src="' + esc(img(a)) + '" alt="' + esc(a.name) + '"></a></div>' +
-      '<div class="dep" data-depth="26"><a href="/p/' + esc(b.slug) + '" class="mini m1 pan"><img src="' + esc(img(b)) + '" alt="' + esc(b.name) + '"></a></div>' +
-      '<div class="dep" data-depth="34"><a href="/p/' + esc(c.slug) + '" class="mini m2 pan"><img src="' + esc(img(c)) + '" alt="' + esc(c.name) + '"></a></div>' +
+      '<div class="dep" data-depth="-14"><a href="/p/' + esc(a.slug) + '" class="disc pan"><img src="' + esc(light(img(a), 'l')) + '" alt="' + esc(a.name) + '"></a></div>' +
+      '<div class="dep" data-depth="26"><a href="/p/' + esc(b.slug) + '" class="mini m1 pan"><img src="' + esc(light(img(b), 's')) + '" alt="' + esc(b.name) + '"></a></div>' +
+      '<div class="dep" data-depth="34"><a href="/p/' + esc(c.slug) + '" class="mini m2 pan"><img src="' + esc(light(img(c), 's')) + '" alt="' + esc(c.name) + '"></a></div>' +
       '<div class="dep" data-depth="10"><svg class="badge" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="cp" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text font-size="17" letter-spacing="4" fill="currentColor" font-weight="600"><textPath href="#cp">HAND PAINTED · HAND GLAZED · HAND FIRED ·</textPath></text></svg></div>' +
     '</div></div></section>' +
   '<div class="mq" aria-hidden="true"><div>' + mq + mq + mq + mq + '</div></div>' +
@@ -103,7 +106,7 @@ function viewHome() {
     '<p style="margin-top:36px"><a class="btn o" href="/shop">View all pieces</a></p></div></section>' +
   '<section class="s" style="background:var(--bg2)"><div class="wrap"><h2 class="disp">Shaped. Painted. Fired.</h2><p class="sub">The three steps every piece goes through, in this order.</p>' +
     '<div class="steps"><div><b>Shaped</b>The clay is cleaned, mixed and rested until it is ready to work. We then shape every piece by hand on our own wheel, and dry it slowly and evenly so it does not crack.</div><div><b>Painted</b>Our own artisans paint each piece by hand, freehand, with fine brushes: cobalt blue florals on blue pottery, and birds and flowers in colour on kashi kari. No stickers, no transfers.</div><div><b>Fired</b>Each piece is fired in our own kiln. It is painted, coated with a clear glaze and fired again, so the colour fuses into the clay and the surface turns glossy and strong. Our blue pottery is food safe.</div></div></div></section>' +
-  '<section class="seal-band"><div class="wrap"><img src="/img/brand/seal.png" alt="' + esc(S.cfg.brandName) + ' clay seal"><div><h2>' + esc(S.cfg.brandName) + '</h2><p>Every piece leaves our workshop pressed with this clay seal: a promise that it was shaped, painted and fired by hand. Artisanal soul, timeless craft.</p></div></div></section>' +
+  '<section class="seal-band"><div class="wrap"><img loading="lazy" src="/img/brand/seal.webp" alt="' + esc(S.cfg.brandName) + ' clay seal"><div><h2>' + esc(S.cfg.brandName) + '</h2><p>Every piece leaves our workshop pressed with this clay seal: a promise that it was shaped, painted and fired by hand. Artisanal soul, timeless craft.</p></div></div></section>' +
   '<section class="s"><div class="wrap"><h2 class="disp">Delivery and payment</h2><p class="sub">We ship worldwide with protective packing.</p><div class="steps">' +
     '<div><b>Pakistan</b>Cash on delivery, JazzCash, Easypaisa or bank transfer.</div>' +
     '<div><b>Worldwide</b>' + (S.cfg.cardEnabled ? 'Pay by card, or by bank transfer.' : 'Pay by bank transfer.') + ' Rates are calculated at checkout.</div>' +
@@ -148,11 +151,11 @@ function viewProduct(slug) {
   if (!p) { app.innerHTML = '<div class="wrap page"><h2 class="disp">Piece not found</h2><p class="sub">It may have been sold or removed.</p><a class="btn p" href="/shop">Back to the shop</a></div>'; return; }
   setTitle(p.name);
   var start = p.images[1] || p.images[0];
-  var thumbs = p.images.length > 1 ? '<div class="thumbs">' + p.images.map(function (im, i) { return '<button type="button" class="pan' + (im === start ? ' on' : '') + '" data-thumb="' + esc(im) + '" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(im) + '" alt=""></button>'; }).join('') + '</div>' : '';
+  var thumbs = p.images.length > 1 ? '<div class="thumbs">' + p.images.map(function (im, i) { return '<button type="button" class="pan' + (im === start ? ' on' : '') + '" data-thumb="' + esc(im) + '" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(light(im, 's')) + '" alt=""></button>'; }).join('') + '</div>' : '';
   var stock = p.stock < 1 ? '<span class="pill">Sold out</span>' : p.stock <= 2 ? '<span class="pill">Only ' + p.stock + ' left</span>' : '<span class="pill">In stock</span>';
   var wa = waLink('Hello, I would like to ask about: ' + p.name);
   app.innerHTML = '<div class="wrap"><div class="crumb"><a href="/shop">Shop</a> / <a href="/shop?cat=' + esc(p.category) + '">' + esc(catName(p.category)) + '</a></div><div class="view">' +
-    '<div><div class="zoom pan' + (p.images[1] ? ' lux' : '') + '" id="zoom"><img id="zimg" src="' + esc(start) + '" alt="' + esc(p.name) + '"></div>' + thumbs + '</div>' +
+    '<div><div class="zoom pan' + (p.images[1] ? ' lux' : '') + '" id="zoom"><img id="zimg" src="' + esc(light(start, 'l')) + '" alt="' + esc(p.name) + '"></div>' + thumbs + '</div>' +
     '<div><div class="eyebrow">' + esc(catName(p.category)) + '</div><h2 class="disp" style="margin-bottom:8px">' + esc(p.name) + '</h2><p class="pr">' + (p.price_pkr > 0 ? money(p.price_pkr) : 'Price coming soon') + '</p>' + stock +
     '<p class="sub" style="margin:18px 0 0">' + esc(p.description) + '</p>' +
     (p.stock > 0 && p.price_pkr > 0 ? '<div><div class="qty"><button type="button" id="qm" aria-label="Fewer">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="More">+</button></div><button class="btn p" type="button" id="addBtn">Add to bag</button></div>' : '') +
@@ -263,9 +266,16 @@ function viewTrack(q) {
 }
 
 /* ---------- workshop (we make it ourselves) ---------- */
+function lazyPlay() {
+  function play(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  if (!window.IntersectionObserver) { $$('video[data-lazyplay]').forEach(play); return; }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) play(e.target); else e.target.pause(); }); }, { rootMargin: '150px' });
+  // start after the listeners below are attached
+  setTimeout(function () { $$('video[data-lazyplay]').forEach(function (v) { io.observe(v); }); }, 0);
+}
 function wsMedia(name, cap, note) {
   return '<div class="ws-media"><div class="ws-ph"><span>' + esc(cap) + '</span></div>' +
-    '<video class="ws-vid" muted loop playsinline autoplay preload="metadata" aria-label="' + esc(cap) + '"><source src="/img/workshop/' + name + '.mp4" type="video/mp4"></video>' +
+    '<video class="ws-vid" muted loop playsinline preload="none" data-lazyplay aria-label="' + esc(cap) + '"><source src="/img/workshop/' + name + '.mp4" type="video/mp4"></video>' +
     '<img class="ws-photo" src="/img/workshop/' + name + '.jpg" alt="' + esc(cap) + '">' + (note ? '<span class="ws-cap">' + esc(note) + '</span>' : '') + '</div>';
 }
 function viewWorkshop() {
@@ -276,7 +286,7 @@ function viewWorkshop() {
     '<h1 class="disp">We are the <em>makers.</em></h1>' +
     '<p class="lead">' + b + ' is not a reseller. Our pottery and clay cookware are made in our own workshop: shaped on our own wheel, painted by our own hands and fired in our own kiln.</p>' +
     '<div class="ws-badges"><span>Our wheel</span><span>Our kiln</span><span>Our hands</span><span>Our seal</span></div></div>' +
-    '<div class="ws-media ws-hv"><video class="ws-vid" muted loop playsinline autoplay preload="metadata" aria-label="A potter shaping a clay vase on the wheel"><source src="/img/workshop/hero.mp4" type="video/mp4"></video></div></div></section>' +
+    '<div class="ws-media ws-hv"><video class="ws-vid" muted loop playsinline preload="none" data-lazyplay aria-label="A potter shaping a clay vase on the wheel"><source src="/img/workshop/hero.mp4" type="video/mp4"></video></div></div></section>' +
   '<section class="s"><div class="wrap ws-split">' + wsMedia('wheel', 'Our potter\'s wheel') +
     '<div><div class="eyebrow">01 · The wheel (chaak)</div><h2 class="disp ws-h">Every piece begins on our wheel.</h2>' +
     '<p class="sub">A lump of prepared clay is centred on the wheel, opened with the thumbs and drawn upwards into a bowl, a vase or a platter. We shape it ourselves, so the form, the curve of the rim and the weight in your hand are ours to decide, not a factory\'s.</p>' +
@@ -288,19 +298,20 @@ function viewWorkshop() {
   '<section class="s"><div class="wrap"><div class="eyebrow">03 · Our stock</div><h2 class="disp ws-h">Ready pieces, waiting in our workshop.</h2>' +
     '<p class="sub">A look at finished pieces stacked and shelved in our workshop, before they are packed and sent to you.</p>' +
     '<div class="ws-stock">' + [['stock1','Finished diya platters stacked in our workshop'],['stock2','Rows of blue pottery vases in our workshop']].map(function (v) {
-      return '<div class="ws-sv"><video muted loop playsinline autoplay preload="metadata" aria-label="' + esc(v[1]) + '"><source src="/img/workshop/' + v[0] + '.mp4" type="video/mp4"></video></div>';
+      return '<div class="ws-sv"><video muted loop playsinline preload="none" data-lazyplay aria-label="' + esc(v[1]) + '"><source src="/img/workshop/' + v[0] + '.mp4" type="video/mp4"></video></div>';
     }).join('') + '</div></div></section>' +
   '<section class="s"><div class="wrap"><h2 class="disp ws-h">From clay to your home</h2><p class="sub">The six steps every piece goes through in our workshop.</p>' +
     '<div class="ws-steps">' + [['Clay prepared','Cleaned, mixed and rested until it is ready to work.'],['Thrown on the wheel','Shaped by hand on our own wheel.'],['Dried slowly','Dried gently and evenly so it does not crack.'],['Painted by hand','Motifs drawn freehand: blue florals, kashi kari birds and patterns.'],['Glazed','A clear, glossy glaze brings out the colour.'],['Fired in our kiln','Fired in our own kiln, then inspected before packing.']].map(function (s, i) {
       return '<div><i>' + (i + 1) + '</i><b>' + s[0] + '</b><span>' + s[1] + '</span></div>';
     }).join('') + '</div></div></section>' +
-  '<section class="seal-band"><div class="wrap"><img src="/img/brand/seal.png" alt="' + b + ' clay seal"><div><h2>The seal of the maker</h2><p>Each piece is pressed with our clay seal before it leaves the workshop. It means one thing: we made it.</p></div></div></section>' +
+  '<section class="seal-band"><div class="wrap"><img loading="lazy" src="/img/brand/seal.webp" alt="' + b + ' clay seal"><div><h2>The seal of the maker</h2><p>Each piece is pressed with our clay seal before it leaves the workshop. It means one thing: we made it.</p></div></div></section>' +
   '<section class="s"><div class="wrap" style="text-align:center"><h2 class="disp ws-h">Want something made for you?</h2><p class="sub" style="margin:0 auto 30px">Because we make everything ourselves, we can take custom sizes, colours and wholesale orders.</p>' +
     '<a class="btn p" href="/shop">Shop the collection</a> ' + (wa ? '<a class="btn o" href="' + esc(wa) + '" target="_blank" rel="noopener">Talk to us on WhatsApp</a>' : '') + '</div></section>';
+  lazyPlay();
   $$('.ws-media').forEach(function (m) {
     var v = $('.ws-vid', m), im = $('.ws-photo', m), src = v && $('source', v);
     var rmV = function () { if (v && v.parentNode) v.remove(); }, rmI = function () { if (im && im.parentNode) im.remove(); };
-    if (v) { v.addEventListener('error', rmV); if (src) src.addEventListener('error', rmV); v.addEventListener('loadeddata', function () { rmI(); m.classList.add('has'); }); var p = v.play && v.play(); if (p && p.catch) p.catch(function () {}); }
+    if (v) { v.addEventListener('error', rmV); if (src) src.addEventListener('error', rmV); v.addEventListener('loadeddata', function () { rmI(); m.classList.add('has'); }); }
     if (im) { im.addEventListener('error', rmI); if (im.complete && !im.naturalWidth) rmI(); else im.addEventListener('load', function () { m.classList.add('has'); }); }
     if (m.classList.contains('ws-hv')) { m.style.display = 'none'; if (v) v.addEventListener('loadeddata', function () { m.style.display = ''; }); }
   });
@@ -398,7 +409,7 @@ function viewCollections() {
   var cards = defs.map(function (d) {
     var list = S.products.filter(function (p) { return d[0] === 'clay' ? (p.category === 'clay' || p.category === 'cookware') : p.category === d[0]; });
     if (!list.length) return '';
-    var shots = list.slice(0, 3).map(function (p) { return '<img src="' + esc(img(p)) + '" alt="" loading="lazy">'; }).join('');
+    var shots = list.slice(0, 3).map(function (p) { return '<img src="' + esc(light(img(p), 's')) + '" alt="" loading="lazy">'; }).join('');
     return '<a class="ccol" href="/shop?cat=' + d[0] + '"><div class="cshots">' + shots + '</div><div class="cinfo"><b class="disp">' + d[1] + '</b><span>' + esc(d[2]) + '</span><em>' + list.length + ' pieces</em></div></a>';
   }).join('');
   app.innerHTML = '<div class="wrap page"><div class="eyebrow">' + esc(S.cfg.brandName) + '</div><h1 class="disp ph">Collections</h1><p class="sub">Every piece is made by hand in our own workshop. Choose a collection to explore.</p><div class="ccols">' + cards + '</div>' +
@@ -461,7 +472,7 @@ document.addEventListener('click', function (e) {
   if ((x = t.closest('[data-q]'))) { setQty(+x.getAttribute('data-q'), +x.getAttribute('data-d')); return; }
   if (t.closest('#openCart')) { openCart(true); return; }
   if (t.closest('#closeCart') || t.id === 'veil' || t.closest('#toCheckout')) { openCart(false); return; }
-  if ((x = t.closest('[data-thumb]'))) { $('#zimg').src = x.getAttribute('data-thumb'); $('#zoom').classList.toggle('lux', x.getAttribute('data-thumb').indexOf('img/p/') >= 0); $$('[data-thumb]').forEach(function (b) { b.classList.toggle('on', b === x); }); return; }
+  if ((x = t.closest('[data-thumb]'))) { $('#zimg').src = light(x.getAttribute('data-thumb'), 'l'); $('#zoom').classList.toggle('lux', x.getAttribute('data-thumb').indexOf('img/p/') >= 0); $$('[data-thumb]').forEach(function (b) { b.classList.toggle('on', b === x); }); return; }
   if ((x = t.closest('[data-acc]'))) { if (!x.classList.contains('on')) { e.preventDefault(); $$('[data-acc]').forEach(function (a) { a.classList.toggle('on', a === x); }); } return; }
   if ((x = t.closest('[data-scroll]'))) { e.preventDefault(); var el = document.getElementById(x.getAttribute('data-scroll')); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
 });

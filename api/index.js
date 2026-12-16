@@ -114,6 +114,7 @@ async function loadCartItems(db, rawItems) {
 
 /* ---------- public API ---------- */
 app.get('/api/config', h(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400');
   const s = await getSettings();
   res.json({
     brandName: s.brandName, currencies: s.currencies, countries: COUNTRIES, whatsapp: s.whatsapp,
@@ -134,6 +135,7 @@ app.get('/sitemap.xml', h(async (req, res) => {
   res.type('application/xml').set('Cache-Control', 'public, max-age=0, s-maxage=3600').send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => '<url><loc>' + esc(base + u) + '</loc></url>').join('\n') + '\n</urlset>\n');
 }));
 app.get('/api/pages', h(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400');
   res.json(await q.all('SELECT slug, title, footer FROM pages ORDER BY sort, title'));
 }));
 app.get('/api/pages/:slug', h(async (req, res) => {
@@ -162,7 +164,7 @@ app.post('/api/inquiry', h(async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 }));
 app.get('/api/products', h(async (req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=86400');
   res.json((await q.all('SELECT * FROM products WHERE active=1 ORDER BY sort, id')).map(productOut));
 }));
 app.get('/api/products/:slug', h(async (req, res) => {
